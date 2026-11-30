@@ -228,13 +228,13 @@ namespace ModulePlanning.Planning
             {
                 if (_SelectedItem != null)
                 {                   
-                    _dbContext.Vorgangs.Update(_SelectedItem);
+                    //_dbContext.Vorgangs.Update(_SelectedItem);
                 }
                     
                 _SelectedItem = value;
                 if (_SelectedItem != null)
                 {
-                    _dbContext.Vorgangs.Attach(_SelectedItem);
+                    //_dbContext.Vorgangs.Attach(_SelectedItem);
                 }
             }
         }
