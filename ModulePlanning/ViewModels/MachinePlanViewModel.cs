@@ -227,22 +227,22 @@ namespace ModulePlanning.ViewModels
                 MessageBox.Show(ex.Message, "MessageOrderReceived MachinePlan", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
- 
+
         private bool OnSaveCanExecute(object arg)
         {
-            
+
             if (_settingsService.IsAutoSave) return false;
+            bool lockAcquired = false;
             try
             {
                 bool res = false;
-                if (MachineTask.IsSuccessfullyCompleted && _lock.TryEnter())
+                if (MachineTask.IsSuccessfullyCompleted && (lockAcquired = _lock.TryEnter()))
                 {
                     res = _DbCtx.ChangeTracker.HasChanges();
-                    _lock.Exit();
                 }
-
                 return res;
             }
+
             catch (InvalidOperationException e)
             {
                 _Logger.LogError("{message}", e.ToString());
@@ -252,6 +252,11 @@ namespace ModulePlanning.ViewModels
             {
                 _Logger.LogError("{message}", e.ToString());
                 return false;
+            }
+            finally
+            {
+                if (lockAcquired)
+                    _lock.Exit();
             }
         }
 
@@ -304,8 +309,8 @@ namespace ModulePlanning.ViewModels
         }
         private async Task<List<Vorgang>> GetVorgangsAsync(string? aid, IReadOnlyCollection<int>? resourceIds = null)
         {
-            using var db = _container.Resolve<DB_COS_LIEFERLISTE_SQLContext>();
-            var query = db.Vorgangs
+
+            var query = _DbCtx.Vorgangs
                 .Include(x => x.AidNavigation)
                 .ThenInclude(x => x.OrderComponents)
                 .ThenInclude(x => x.MaterialNavigation)
@@ -348,42 +353,35 @@ namespace ModulePlanning.ViewModels
 
         private void OnAutoSaveAsync(object? sender, ElapsedEventArgs e)
         {
-            if (!Application.Current.Dispatcher.CheckAccess())
-            {
-                _ = Application.Current.Dispatcher.InvokeAsync(() => OnAutoSaveAsync(sender, e));
-                return;
-            }
-
+            bool lockAcquired = false;
             try
             {
-                if (MachineTask != null && MachineTask.IsSuccessfullyCompleted && _lock.TryEnter())
+                if (MachineTask != null && MachineTask.IsSuccessfullyCompleted && (lockAcquired = _lock.TryEnter()))
                 {
-                    try
-                    {
 
-                        if (_DbCtx.ChangeTracker.Entries().All(x => x.State == EntityState.Detached))
-                        {
-                            _Logger.LogInformation("AutoSave MachPlan: {message}", "All Detached.");
-                        }
-                        else
-                        {
-                            if (_DbCtx.ChangeTracker.HasChanges())
-                            {
-                                _DbCtx.SaveChanges();
-                                _Logger.LogInformation("AutoSave MachPlan: {message}", "Saved.");
-                            }
-                        }
-                    }
-                    finally
+                    if (_DbCtx.ChangeTracker.Entries().All(x => x.State == EntityState.Detached))
                     {
-                        _lock.Exit();
+                        _Logger.LogInformation("AutoSave MachPlan: {message}", "All Detached.");
+                    }
+                    else
+                    {
+                        if (_DbCtx.ChangeTracker.HasChanges())
+                        {
+                            _DbCtx.SaveChanges();
+                            _Logger.LogInformation("AutoSave MachPlan: {message}", "Saved.");
+                        }
                     }
                 }
             }
+
             catch (Exception ex)
             {
-                //MessageBox.Show(ex.Message, "AutoSave MachPlan", MessageBoxButton.OK, MessageBoxImage.Error);
                 _Logger.LogError("{message}", ex.ToString());
+            }
+            finally
+            {
+                if (lockAcquired)
+                    _lock.Exit();
             }
         }
         private async Task<ICollectionView> LoadMachinesAsync()
@@ -690,12 +688,12 @@ namespace ModulePlanning.ViewModels
                     {
                         using var db = _container.Resolve<DB_COS_LIEFERLISTE_SQLContext>();
                         int i = 0;
-                        foreach (var m in _machines)
+                        foreach (var m in _machines.Where(x => x.WorkArea == plm.WorkArea))
                         {
 
                             var mm = (PlanMachine)m;
                             var vv = db.Ressources.First(x => x.RessourceId == m.Rid);
-                            vv.Sort = vv.Visability ? i : 1000;
+                            vv.Sort = vv.Visability ? plm.WorkArea?.WorkAreaId * 1000 + i : int.MaxValue;
                             i++;
                         }
                         db.SaveChanges();

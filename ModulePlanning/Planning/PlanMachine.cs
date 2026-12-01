@@ -516,8 +516,8 @@ namespace ModulePlanning.Planning
                             {
                                 if (_SelectedItem?.VorgangId == process.VorgangId)
                                 {
-                                    db.Vorgangs.Update(_SelectedItem);
-                                    db.SaveChanges();
+                                    _dbContext.Vorgangs.Update(_SelectedItem);
+                                    _dbContext.SaveChanges();
                                 }
                                 ChangedValues(message.Item1, process, refreshed);
                                 process.RunPropertyChanged();

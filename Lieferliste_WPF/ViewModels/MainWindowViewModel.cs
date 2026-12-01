@@ -185,7 +185,7 @@ namespace Lieferliste_WPF.ViewModels
                 _workareaDocumentInfo = new WorkareaDocumentInfo(container);
 
 
-               //DbOperations();
+              //DbOperations();
             }
             catch (Exception ex)
             {
@@ -917,23 +917,19 @@ namespace Lieferliste_WPF.ViewModels
 
             //gl.SaveProjectSchemes(schemes);
             var db = _container.Resolve<DB_COS_LIEFERLISTE_SQLContext>();
-
-
-            DirectoryInfo dir = new DirectoryInfo("Q:\\Archiv\\Technical_Functions\\420_Musterbau\\35J\\");
-            foreach (var order in dir.GetDirectories())
+            
+            foreach (var res in db.WorkAreas.Include(w => w.Ressources))
             {
-                var d = db.OrderRbs.SingleOrDefault(x => x.Aid == order.Name);
-                if (d != null)
+                int i = 0;
+                foreach (var v in res.Ressources.OrderBy(x => x.Sort))
                 {
-                    if (order.FullName.Equals(d.ArchivPath)) continue;
-                    _Logger.LogInformation($"{order.Name} __ {d.ArchivPath} - {d.ArchivState}");
-                    d.ArchivPath = order.FullName;
-                    d.ArchivState = 1;
-
-                    db.Update(d); 
+                    v.Sort = (v.Visability ? res.WorkAreaId * 1000 + i : int.MaxValue);
+                    i++;
+                    db.Update(v);
                 }
-
+ 
             }
+
             db.SaveChanges();
             //var pcont = new PersonalFilterContainer();
             //var filt = new PersonalFilter("^F", PropertyNames.Auftragsnummer);
