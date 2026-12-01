@@ -696,9 +696,9 @@ namespace ModulePlanning.ViewModels
                             var mm = (PlanMachine)m;
                             var vv = db.Ressources.First(x => x.RessourceId == m.Rid);
                             vv.Sort = vv.Visability ? i : 1000;
-                            db.SaveChanges();
                             i++;
                         }
+                        db.SaveChanges();
                     }
                 }
             }
