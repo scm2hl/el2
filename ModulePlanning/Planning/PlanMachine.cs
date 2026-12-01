@@ -982,6 +982,7 @@ namespace ModulePlanning.Planning
                     var oldSort = vrg.SortPos;
                     
                     vrg.SortPos = string.Format("{0,4:0}_{1,3:0}", Rid.ToString("D3"), i.ToString("D3"));
+                    _dbContext.Vorgangs.Update(vrg);
                     _logger.LogInformation("new sort {message} {0} ==> {1}",vrg.VorgangId, oldSort, vrg.SortPos);
                 }
                 Target.MoveCurrentTo(Item);

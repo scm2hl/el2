@@ -346,12 +346,12 @@ namespace ModulePlanning.ViewModels
         private void SetAutoSaveTimer()
         {
             _autoSaveTimer = new System.Timers.Timer(15000);
-            _autoSaveTimer.Elapsed += OnAutoSaveAsync;
+            _autoSaveTimer.Elapsed += OnAutoSave;
             _autoSaveTimer.AutoReset = true;
             _autoSaveTimer.Enabled = true;
         }
 
-        private void OnAutoSaveAsync(object? sender, ElapsedEventArgs e)
+        private void OnAutoSave(object? sender, ElapsedEventArgs e)
         {
             bool lockAcquired = false;
             try
