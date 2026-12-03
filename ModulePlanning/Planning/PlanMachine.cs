@@ -219,25 +219,7 @@ namespace ModulePlanning.Planning
                 }
             }
         }
-        private Vorgang? _SelectedItem;
-
-        public Vorgang? SelectedItem
-        {
-            get { return _SelectedItem; }
-            set
-            {
-                if (_SelectedItem != null)
-                {                   
-                    //_dbContext.Vorgangs.Update(_SelectedItem);
-                }
-                    
-                _SelectedItem = value;
-                if (_SelectedItem != null)
-                {
-                    //_dbContext.Vorgangs.Attach(_SelectedItem);
-                }
-            }
-        }
+ 
 
         public string? InventNo { get; private set; }
         public WorkArea? WorkArea { get; set; }
@@ -514,9 +496,8 @@ namespace ModulePlanning.Planning
                         {
                             if (refreshedById.TryGetValue(process.VorgangId, out var refreshed))
                             {
-                                if (_SelectedItem?.VorgangId == process.VorgangId)
+                                if (_dbContext.ChangeTracker.HasChanges())
                                 {
-                                    _dbContext.Vorgangs.Update(_SelectedItem);
                                     _dbContext.SaveChanges();
                                 }
                                 ChangedValues(message.Item1, process, refreshed);
@@ -576,10 +557,12 @@ namespace ModulePlanning.Planning
                         var process = Processes?.FirstOrDefault(x => x.VorgangId == message.Item2);
                         if (process != null)
                         {
-                            if (_SelectedItem?.VorgangId == process.VorgangId)
+                            using (_lock.EnterScope())
                             {
-                                _dbContext.Vorgangs.Update(_SelectedItem);
-                                _dbContext.SaveChanges();
+                                if (_dbContext.ChangeTracker.HasChanges())
+                                {
+                                    _dbContext.SaveChanges();
+                                }
                             }
                             if (vorgangsById.TryGetValue(message.Item2, out var refreshed))
                             {
