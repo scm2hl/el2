@@ -219,25 +219,7 @@ namespace ModulePlanning.Planning
                 }
             }
         }
-        private Vorgang? _SelectedItem;
-
-        public Vorgang? SelectedItem
-        {
-            get { return _SelectedItem; }
-            set
-            {
-                if (_SelectedItem != null)
-                {                   
-                    //_dbContext.Vorgangs.Update(_SelectedItem);
-                }
-                    
-                _SelectedItem = value;
-                if (_SelectedItem != null)
-                {
-                    //_dbContext.Vorgangs.Attach(_SelectedItem);
-                }
-            }
-        }
+ 
 
         public string? InventNo { get; private set; }
         public WorkArea? WorkArea { get; set; }
@@ -514,12 +496,8 @@ namespace ModulePlanning.Planning
                         {
                             if (refreshedById.TryGetValue(process.VorgangId, out var refreshed))
                             {
-                                if (_SelectedItem?.VorgangId == process.VorgangId)
-                                {
-                                    db.Vorgangs.Update(_SelectedItem);
-                                    db.SaveChanges();
-                                }
-                                ChangedValues(message.Item1, process, refreshed);
+                                await db.ReloadUnmodifiedWithIncludesAsync(refreshed);
+
                                 process.RunPropertyChanged();
 
                                 if (process.Rid != Rid || (process.SysStatus?.Contains("RÜCK") ?? false))
@@ -527,9 +505,18 @@ namespace ModulePlanning.Planning
                                     Processes?.Remove(process);
                                     if (process.Rid == null)
                                         _eventAggregator.GetEvent<MessagePlanmachineProcessRemoved>().Publish(process);
-                                    ProcessesCV.Refresh();
+                                    //ProcessesCV.Refresh();
                                     continue;
                                 }
+                            }
+                        }
+                        if (refreshedById.TryGetValue(message.Item2, out var refreshedProcess) &&
+                            refreshedProcess.Rid == Rid && !(refreshedProcess.SysStatus?.Contains("RÜCK") ?? false))
+                        {
+                            if (!Processes?.Any(x => x.VorgangId == refreshedProcess.VorgangId) ?? true)
+                            {
+                                Processes?.Add(refreshedProcess);
+                                //ProcessesCV.Refresh();
                             }
                         }
                     }
@@ -576,15 +563,7 @@ namespace ModulePlanning.Planning
                         var process = Processes?.FirstOrDefault(x => x.VorgangId == message.Item2);
                         if (process != null)
                         {
-                            if (_SelectedItem?.VorgangId == process.VorgangId)
-                            {
-                                _dbContext.Vorgangs.Update(_SelectedItem);
-                                _dbContext.SaveChanges();
-                            }
-                            if (vorgangsById.TryGetValue(message.Item2, out var refreshed))
-                            {
-                                ChangedValues(message.Item1, process, refreshed);
-                            }
+                            await db.ReloadUnmodifiedWithIncludesAsync(process);
 
                             process.RunPropertyChanged();
                             _logger.LogInformation("PlanMachine - execute reload {message} {1}", process.VorgangId, process.SysStatus);
@@ -982,6 +961,7 @@ namespace ModulePlanning.Planning
                     var oldSort = vrg.SortPos;
                     
                     vrg.SortPos = string.Format("{0,4:0}_{1,3:0}", Rid.ToString("D3"), i.ToString("D3"));
+                    _dbContext.Vorgangs.Update(vrg);
                     _logger.LogInformation("new sort {message} {0} ==> {1}",vrg.VorgangId, oldSort, vrg.SortPos);
                 }
                 Target.MoveCurrentTo(Item);

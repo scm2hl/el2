@@ -24,7 +24,7 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Log4Net.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Graph" Version="5.103.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
     <PackageVersion Include="Microsoft.Windows.SDK.Contracts" Version="10.0.26100.7705" />
     <PackageVersion Include="MimeKit" Version="5.1.0" />
     <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
