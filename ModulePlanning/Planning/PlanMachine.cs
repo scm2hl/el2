@@ -219,7 +219,19 @@ namespace ModulePlanning.Planning
                 }
             }
         }
- 
+        private Vorgang? _SelectedProcessItem;
+
+        public Vorgang? SelectedProcessItem
+        {
+            get { return _SelectedProcessItem; }
+            set 
+            {
+                _SelectedProcessItem = value;
+                NotifyPropertyChanged(() => SelectedProcessItem);
+            }
+        }
+
+
 
         public string? InventNo { get; private set; }
         public WorkArea? WorkArea { get; set; }
@@ -502,10 +514,11 @@ namespace ModulePlanning.Planning
 
                                 if (process.Rid != Rid || (process.SysStatus?.Contains("RÜCK") ?? false))
                                 {
+                                    
                                     Processes?.Remove(process);
                                     if (process.Rid == null)
                                         _eventAggregator.GetEvent<MessagePlanmachineProcessRemoved>().Publish(process);
-                                    //ProcessesCV.Refresh();
+                                    
                                     continue;
                                 }
                             }
@@ -516,7 +529,7 @@ namespace ModulePlanning.Planning
                             if (!Processes?.Any(x => x.VorgangId == refreshedProcess.VorgangId) ?? true)
                             {
                                 Processes?.Add(refreshedProcess);
-                                //ProcessesCV.Refresh();
+                                
                             }
                         }
                     }
@@ -574,15 +587,16 @@ namespace ModulePlanning.Planning
                                 _logger.LogInformation("PlanMachine - removed {message} {1} - {2}", process.VorgangId, process.Aid, process.Vnr);
                                 if (process.Rid == null)
                                     _eventAggregator.GetEvent<MessagePlanmachineProcessRemoved>().Publish(process);
-                                ProcessesCV.Refresh();
+                                
                             }
                         }
                         else if (vorgangsById.TryGetValue(message.Item2, out var refreshed) &&
                             refreshed.Rid == Rid && (refreshed.SysStatus?.Contains("RÜCK") ?? false) == false)
                         {
+                            
                             Processes?.Add(refreshed);
                             _logger.LogInformation("PlanMachine - added {message} {1}-{2}", refreshed.VorgangId, refreshed.Aid, refreshed.Vnr);
-                            ProcessesCV.Refresh();
+                            
                         }
                     }
                 }
@@ -1018,15 +1032,17 @@ namespace ModulePlanning.Planning
                             InsertItems(vrg, s, t, v, false);
 
                         }
+                        SelectedProcessItem = vrgList.FirstOrDefault();
                         _logger.LogInformation("{message} {id}", "Drops", vrgList.ToString());
                     }
                     else if (dropInfo.Data is Vorgang vrg)
                     {
                         InsertItems(vrg, s, t, v, dropInfo.IsSameDragDropContextAsSource);
                         _logger.LogInformation("{message} {id} {sort}", "Drops", vrg.VorgangId, vrg.SortPos);
-    
+                        SelectedProcessItem = vrg;
+
                     }
-                        
+                     
                     ProcessesCV.Refresh();
                 }
                               
