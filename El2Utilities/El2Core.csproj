@@ -76,6 +76,7 @@
     <PackageReference Include="Prism.Unity" />
     <PackageReference Include="System.ObjectModel" />
     <PackageReference Include="System.Private.Uri" />
+    <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 
   <ItemGroup>
