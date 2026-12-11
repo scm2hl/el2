@@ -496,11 +496,8 @@ namespace ModulePlanning.Planning
                         {
                             if (refreshedById.TryGetValue(process.VorgangId, out var refreshed))
                             {
-                                if (_dbContext.ChangeTracker.HasChanges())
-                                {
-                                    _dbContext.SaveChanges();
-                                }
-                                ChangedValues(message.Item1, process, refreshed);
+                                await db.ReloadUnmodifiedWithIncludesAsync(refreshed);
+
                                 process.RunPropertyChanged();
 
                                 if (process.Rid != Rid || (process.SysStatus?.Contains("RÜCK") ?? false))
@@ -508,9 +505,18 @@ namespace ModulePlanning.Planning
                                     Processes?.Remove(process);
                                     if (process.Rid == null)
                                         _eventAggregator.GetEvent<MessagePlanmachineProcessRemoved>().Publish(process);
-                                    ProcessesCV.Refresh();
+                                    //ProcessesCV.Refresh();
                                     continue;
                                 }
+                            }
+                        }
+                        if (refreshedById.TryGetValue(message.Item2, out var refreshedProcess) &&
+                            refreshedProcess.Rid == Rid && !(refreshedProcess.SysStatus?.Contains("RÜCK") ?? false))
+                        {
+                            if (!Processes?.Any(x => x.VorgangId == refreshedProcess.VorgangId) ?? true)
+                            {
+                                Processes?.Add(refreshedProcess);
+                                //ProcessesCV.Refresh();
                             }
                         }
                     }
@@ -557,17 +563,7 @@ namespace ModulePlanning.Planning
                         var process = Processes?.FirstOrDefault(x => x.VorgangId == message.Item2);
                         if (process != null)
                         {
-                            using (_lock.EnterScope())
-                            {
-                                if (_dbContext.ChangeTracker.HasChanges())
-                                {
-                                    _dbContext.SaveChanges();
-                                }
-                            }
-                            if (vorgangsById.TryGetValue(message.Item2, out var refreshed))
-                            {
-                                ChangedValues(message.Item1, process, refreshed);
-                            }
+                            await db.ReloadUnmodifiedWithIncludesAsync(process);
 
                             process.RunPropertyChanged();
                             _logger.LogInformation("PlanMachine - execute reload {message} {1}", process.VorgangId, process.SysStatus);
