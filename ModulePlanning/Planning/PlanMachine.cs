@@ -388,7 +388,7 @@ namespace ModulePlanning.Planning
                 
                 if (_SelectedRadioButton == 0) return;
                 _shiftPlanService ??= _hasPreloadedShiftData
-                    ? new Specials.ShiftPlanService(Rid, _container, _preloadedShiftCalendar, _preloadedStoppages ?? new List<Stopage>())
+                    ? new Specials.ShiftPlanService(Rid, _container, _preloadedShiftCalendar, _preloadedStoppages ?? [])
                     : new Specials.ShiftPlanService(Rid, _container);
                 DateTime start = DateTime.Now;
                 foreach (var p in Processes.OrderBy(x => x.SortPos))
