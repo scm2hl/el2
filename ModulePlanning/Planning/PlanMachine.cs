@@ -227,6 +227,10 @@ namespace ModulePlanning.Planning
             set 
             {
                 _SelectedProcessItem = value;
+                if (_SelectedProcessItem != null)
+                {
+                    _dbContext.Attach(_SelectedProcessItem);
+                }
                 NotifyPropertyChanged(() => SelectedProcessItem);
             }
         }
@@ -945,6 +949,7 @@ namespace ModulePlanning.Planning
                 int oldIndex = Target.IndexOf(Item);
                 if (oldIndex == -1) // commes from outside
                 {
+                    _dbContext.Attach(Item);
                     if (Index >= Target.Count)
                     {
                         ((IList)Target.SourceCollection).Add(Item);
@@ -960,11 +965,13 @@ namespace ModulePlanning.Planning
 
                 if (oldIndex != -1) //sorting inside
                 {
+                    _dbContext.Attach(Item);
                     lst.RemoveAt(oldIndex);
 
                     if (Index > oldIndex) Index--;
                     // the actual index could have shifted due to the removal
-
+                    
+                    //((IList)Target.SourceCollection).RemoveAt(oldIndex);
                     lst.Insert(Index, Item);
                 }
                 var larr = lst.ToArray();
@@ -975,7 +982,6 @@ namespace ModulePlanning.Planning
                     var oldSort = vrg.SortPos;
                     
                     vrg.SortPos = string.Format("{0,4:0}_{1,3:0}", Rid.ToString("D3"), i.ToString("D3"));
-                    _dbContext.Vorgangs.Update(vrg);
                     _logger.LogInformation("new sort {message} {0} ==> {1}",vrg.VorgangId, oldSort, vrg.SortPos);
                 }
                 Target.MoveCurrentTo(Item);
