@@ -94,8 +94,9 @@ namespace El2Core.Models
 
                 if (!property.IsModified)
                 {
-                    property.CurrentValue = dbValue;
+                    property.CurrentValue = dbValue;                 
                 }
+                property.IsModified = false;
             }
 
             // 2. Geladene Navigation Properties (Includes) durchgehen

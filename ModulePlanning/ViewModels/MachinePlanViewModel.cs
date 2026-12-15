@@ -116,7 +116,10 @@ namespace ModulePlanning.ViewModels
             SaveCommand = new ActionCommand(OnSaveExecuted, OnSaveCanExecute);
 
             LoadWorkAreas();
-            SetAutoSaveTimer();
+            if (_settingsService.IsAutoSave)
+            {
+                SetAutoSaveTimer();
+            }
             MachineTask = new NotifyTaskCompletion<ICollectionView>(LoadMachinesAsync());
 
             _ = SubscribeEventsAsync();
@@ -367,6 +370,23 @@ namespace ModulePlanning.ViewModels
                     {
                         if (_DbCtx.ChangeTracker.HasChanges())
                         {
+                            foreach (var entry in _DbCtx.ChangeTracker.Entries())
+                            {
+                                if (entry.State == EntityState.Modified)
+                                {
+                                    var typ = entry.Entity.GetType();
+                                    var mid =  typ.Equals(typeof(Vorgang)) ? entry.CurrentValues["VorgangId"] : entry.CurrentValues["AID"];
+                                    _Logger.LogInformation("AutoSave MachPlan: {message} {0} {1}", "Modified", mid, string.Join(", ", entry.Properties.Where(p => p.IsModified).Select(p => p.Metadata.Name)));
+                                }
+                                else if (entry.State == EntityState.Added)
+                                {
+                                    _Logger.LogInformation("AutoSave MachPlan: {message} {0}", "Added", entry.ToString());
+                                }
+                                else if (entry.State == EntityState.Deleted)
+                                {
+                                    _Logger.LogInformation("AutoSave MachPlan: {message} {0}", "Deleted", entry.ToString());
+                                }
+                            }
                             _DbCtx.SaveChanges();
                             _Logger.LogInformation("AutoSave MachPlan: {message}", "Saved.");
                         }

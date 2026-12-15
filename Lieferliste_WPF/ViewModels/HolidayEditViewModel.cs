@@ -71,9 +71,9 @@ namespace Lieferliste_WPF.ViewModels
                 var xml = XmlSerializerHelper.GetSerializer(typeof(CloseAndHolidayRule));
 
                 CloseAndHolidayRule data = new();
-                data.FixHoliday.AddRange(FixHolidays);
-                data.VariousHoliday.AddRange(VarHolidays);
-                data.CloseDay.AddRange(CloseHolidays);
+                data.FixHoliday.AddRange(FixHolidays.Where(x => x.Name != null && x.Day != null && x.Month != null));
+                data.VariousHoliday.AddRange(VarHolidays.Where(x => x.Name != null && x.DayDistance != null));
+                data.CloseDay.AddRange(CloseHolidays.Where(x => x.Name != null && x.Datum != null));
                 StringWriter sw = new StringWriter();
                 xml.Serialize(sw, data);
                 holi.RuleData = sw.ToString();

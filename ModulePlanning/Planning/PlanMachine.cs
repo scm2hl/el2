@@ -975,14 +975,16 @@ namespace ModulePlanning.Planning
                     lst.Insert(Index, Item);
                 }
                 var larr = lst.ToArray();
-                
-                for (int i = 0; i < larr.Length; i++)
+                using (_lock.EnterScope())
                 {
-                    var vrg = p.First(x => x.Equals(larr[i]));
-                    var oldSort = vrg.SortPos;
-                    
-                    vrg.SortPos = string.Format("{0,4:0}_{1,3:0}", Rid.ToString("D3"), i.ToString("D3"));
-                    _logger.LogInformation("new sort {message} {0} ==> {1}",vrg.VorgangId, oldSort, vrg.SortPos);
+                    for (int i = 0; i < larr.Length; i++)
+                    {
+                        var vrg = p.First(x => x.Equals(larr[i]));
+                        var oldSort = vrg.SortPos;
+
+                        vrg.SortPos = string.Format("{0,4:0}_{1,3:0}", Rid.ToString("D3"), i.ToString("D3"));
+                        _logger.LogInformation("new sort {message} {0} ==> {1}", vrg.VorgangId, oldSort, vrg.SortPos);
+                    }
                 }
                 Target.MoveCurrentTo(Item);
                 
