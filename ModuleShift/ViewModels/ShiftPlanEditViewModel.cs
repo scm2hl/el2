@@ -403,6 +403,7 @@ namespace ModuleShift.ViewModels
                 if (ob != null)
                 {
                     int index = (int)ob[0];
+                    if (index < 0) index = 0;
                     var oldWeek = SelectedCalendar.ShiftWeeks[index];
                     ShiftWeek newWeek;
                     if (ob[1] is ShiftWeek sw)
@@ -563,7 +564,7 @@ namespace ModuleShift.ViewModels
                 dbcal.Repeat = cal.Repeat;
                 dbcal.CalendarName = cal.CalendarName;
                 cal.IsChanged = false;
-                for (int i =0; i > cal.ShiftWeeks.Count; i++)
+                for (int i =0; i < cal.ShiftWeeks.Count; i++)
                 {
                     var c = dbcal.ShiftCalendarShiftPlans.ElementAtOrDefault(i);
                     if (c != null)
@@ -577,6 +578,7 @@ namespace ModuleShift.ViewModels
                         { CalId = cal.id, PlanId = cal.ShiftWeeks[i].Id, YearKw = cal.ShiftWeeks[i].YearKW });
                     }
                 }
+                db.Update(dbcal);
             }
             db.SaveChanges();
         }

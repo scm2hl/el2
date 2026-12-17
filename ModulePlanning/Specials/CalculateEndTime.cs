@@ -86,11 +86,11 @@ namespace ModulePlanning.Specials
         /// <param name="processLength">The length of the process in minutes.</param>
         /// <param name="start">The start date and time of the process.</param>
         /// <returns>The calculated end date and time.</returns>
-        public DateTime GetEndDateTime(double processLength, DateTime start)
+        public DateTime GetEndDateTime(double processLength, DateTime start, bool overday)
         {
             if (start.Year > DateTime.Now.AddYears(2).Year) return start;
             var kw = CultureInfo.CurrentCulture.Calendar.GetWeekOfYear(start, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
-            var str = string.Concat(start.Year.ToString(), kw);
+            var str = string.Concat(start.Year.ToString(), kw.ToString("D2"));
                    
             int key = int.Parse(str);
             if (repeat)
@@ -98,17 +98,16 @@ namespace ModulePlanning.Specials
                 var count = weekPlans.Count;
                 var diff = key - weekPlans.Keys.First();
                 var mod = diff % count;
-                kw = weekPlans.Keys.ElementAt(mod);
-                weekPlan = weekPlans[kw];
+                key = weekPlans.Keys.ElementAt(mod);
+                weekPlan = weekPlans[key];
             }
-            else if (weekPlans.TryGetValue(key, out weekPlan) == false) return start;
+            else if (weekPlans.TryGetValue(key, out weekPlan) == false) GetEndDateTime(processLength, start.AddDays(1), true);
 
-            if (weekPlan.IsDefaultOrEmpty || processLength == 0) return start;
             bool[] tmpWeekPlan;
             int resultMinute = 0;
             
             TimeSpan time = start.TimeOfDay;
-            var condition = ShiftPlans[kw].NightshiftRule;
+            var condition = ShiftPlans[key].NightshiftRule;
             
             if (string.IsNullOrWhiteSpace(condition))
             {
@@ -140,11 +139,12 @@ namespace ModulePlanning.Specials
                 if (tmpWeekPlan[j]) --processLength;
                 if (processLength <= 0) { resultMinute = j; break; }
             }
+            overday = false;
             start = start.Date;
 
-            if (processLength > 0)
+            if (processLength > 0 && !overday)
             {
-                start = GetEndDateTime(processLength, start.AddDays(1));
+                start = GetEndDateTime(processLength, start.AddDays(1), false);
             }
             else
             {
@@ -179,6 +179,7 @@ namespace ModulePlanning.Specials
             {              
                 repeat = scal.Repeat;
                 weekPlans.Clear();
+                ShiftPlans.Clear();
                 foreach (var s in scal.ShiftCalendarShiftPlans.OrderBy(x => x.YearKw))
                 {                   
                     List<bool[]> days = new List<bool[]>();
