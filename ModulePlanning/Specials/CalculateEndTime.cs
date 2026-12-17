@@ -86,8 +86,9 @@ namespace ModulePlanning.Specials
         /// <param name="processLength">The length of the process in minutes.</param>
         /// <param name="start">The start date and time of the process.</param>
         /// <returns>The calculated end date and time.</returns>
-        public DateTime GetEndDateTime(double processLength, DateTime start, bool overday)
+        public DateTime GetEndDateTime(double processLength, DateTime start)
         {
+            bool overday = false;
             if (start.Year > DateTime.Now.AddYears(2).Year) return start;
             var kw = CultureInfo.CurrentCulture.Calendar.GetWeekOfYear(start, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
             var str = string.Concat(start.Year.ToString(), kw.ToString("D2"));
@@ -101,50 +102,55 @@ namespace ModulePlanning.Specials
                 key = weekPlans.Keys.ElementAt(mod);
                 weekPlan = weekPlans[key];
             }
-            else if (weekPlans.TryGetValue(key, out weekPlan) == false) GetEndDateTime(processLength, start.AddDays(1), true);
+            else if (weekPlans.TryGetValue(key, out weekPlan) == false) {start = start.AddDays(1); overday = true; }
 
+ 
             bool[] tmpWeekPlan;
             int resultMinute = 0;
-            
-            TimeSpan time = start.TimeOfDay;
-            var condition = ShiftPlans[key].NightshiftRule;
-            
-            if (string.IsNullOrWhiteSpace(condition))
+            if (!overday)
             {
-                while (holidayLogic.IsHolyday(start)) { start = start.AddDays(1); } //move the start to => tomorrow is not holiday
-                int startDay = (int)start.DayOfWeek;
-                tmpWeekPlan = [.. weekPlan[startDay]];
-            }
-            else if (start.Year <= DateTime.Now.AddYears(2).Year)
-            {
-                CodeSolver codeSolver = new CodeSolver();
-                var r = codeSolver.ManipulateWorkPlan(start, condition);
+                TimeSpan time = start.TimeOfDay;
+                var condition = ShiftPlans[key].NightshiftRule;
 
-                int startDay = (int)start.DayOfWeek;
-                tmpWeekPlan = [.. weekPlan[startDay]];
-                if (r != null)
+                if (string.IsNullOrWhiteSpace(condition))
                 {
-                    tmpWeekPlan.AsSpan(r.Value.Item1, r.Value.Item2 - r.Value.Item1).Fill(false);            
+                    while (holidayLogic.IsHolyday(start)) { start = start.AddDays(1); } //move the start to => tomorrow is not holiday
+                    int startDay = (int)start.DayOfWeek;
+                    tmpWeekPlan = [.. weekPlan[startDay]];
                 }
-                else if (holidayLogic.IsHolyday(start))
+                else if (start.Year <= DateTime.Now.AddYears(2).Year)
                 {
-                    tmpWeekPlan.AsSpan(0, 1440).Fill(false);
-                }
-            } else return start;
-           
-            tmpWeekPlan = GetManipulateMask(tmpWeekPlan, start);
+                    CodeSolver codeSolver = new CodeSolver();
+                    var r = codeSolver.ManipulateWorkPlan(start, condition);
 
-            for (int j = (int)time.TotalMinutes; j < tmpWeekPlan.Length; j++)
-            {
-                if (tmpWeekPlan[j]) --processLength;
-                if (processLength <= 0) { resultMinute = j; break; }
+                    int startDay = (int)start.DayOfWeek;
+                    tmpWeekPlan = [.. weekPlan[startDay]];
+                    if (r != null)
+                    {
+                        tmpWeekPlan.AsSpan(r.Value.Item1, r.Value.Item2 - r.Value.Item1).Fill(false);
+                    }
+                    else if (holidayLogic.IsHolyday(start))
+                    {
+                        tmpWeekPlan.AsSpan(0, 1440).Fill(false);
+                    }
+                }
+                else return start;
+
+                tmpWeekPlan = GetManipulateMask(tmpWeekPlan, start);
+
+                for (int j = (int)time.TotalMinutes; j < tmpWeekPlan.Length; j++)
+                {
+                    if (tmpWeekPlan[j]) --processLength;
+                    if (processLength <= 0) { resultMinute = j; break; }
+                }
+
+                overday = false;
             }
-            overday = false;
             start = start.Date;
 
-            if (processLength > 0 && !overday)
+            if (processLength > 0)
             {
-                start = GetEndDateTime(processLength, start.AddDays(1), false);
+                start = GetEndDateTime(processLength, start.AddDays(1));
             }
             else
             {

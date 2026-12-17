@@ -152,7 +152,7 @@
             </ListBox>
             <GridSplitter Grid.Row="1"/>
             <ListBox Grid.Row="2" x:Name="lvShiftWeek" ItemsSource="{Binding SelectedCalendar.ShiftWeeks}"
-                      IsSynchronizedWithCurrentItem="True" >
+                      IsSynchronizedWithCurrentItem="True">
                 <ListBox.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="neuer Eintrag" Command="{Binding NewCalendarShiftCommand}"/>
@@ -172,18 +172,7 @@
                             <TextBox Grid.Column="0" x:Name="txtKW" Text="{Binding YearKW}"  Margin="10,0,10,0" BorderBrush="Black" BorderThickness="1"
                                         IsReadOnly="{Binding DataContext.SelectedCalendar.IsLocked,
                                                                RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                <i:Interaction.Triggers>
-                                    <i:EventTrigger EventName="LostFocus">
-                                        <i:InvokeCommandAction Command="{Binding DataContext.ComboSelectionChangedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                            <i:InvokeCommandAction.CommandParameter>
-                                                <MultiBinding Converter="{StaticResource multi}">
-                                                    <Binding Path="SelectedIndex" ElementName="lvShiftWeek"/>
-                                                    <Binding Path="Text" ElementName="txtKW"/>
-                                                </MultiBinding>
-                                            </i:InvokeCommandAction.CommandParameter>
-                                         </i:InvokeCommandAction>
-                                    </i:EventTrigger>
-                                </i:Interaction.Triggers>
+
                             </TextBox>
                             <TextBlock Grid.Column="1" Text="{Binding ShiftPlanName}"/>
                         

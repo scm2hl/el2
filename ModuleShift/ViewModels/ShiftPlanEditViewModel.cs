@@ -399,25 +399,25 @@ namespace ModuleShift.ViewModels
         {
             if(SelectedCalendar.IsLocked == false)
             {
+                int index =0;
                 var ob = obj as object[];
                 if (ob != null)
                 {
-                    int index = (int)ob[0];
-                    if (index < 0) index = 0;
+                    if (ob[0] is int)
+                    {
+                        index = (int)ob[0];
+                        if (index < 0) index = 0;
+                    }
+      
                     var oldWeek = SelectedCalendar.ShiftWeeks[index];
                     ShiftWeek newWeek;
                     if (ob[1] is ShiftWeek sw)
-                    {                      
+                    {
                         if (sw.Id == oldWeek.Id) return;
                         newWeek = (ShiftWeek)sw.Clone();
                         newWeek.YearKW = oldWeek.YearKW;
                     }
-                    else if (ob[1] is string kw) 
-                    {
-                        if(oldWeek.YearKW == kw) return;
-                        newWeek = oldWeek;
-                        newWeek.YearKW = kw;
-                    }
+                    
                     else
                     {
                         return;
@@ -437,7 +437,7 @@ namespace ModuleShift.ViewModels
                         var newWeekdb = new ShiftCalendarShiftPlan() { CalId = SelectedCalendar.id, PlanId = newWeek.Id, YearKw = newWeek.YearKW };
                         cal.ShiftCalendarShiftPlans.Add(newWeekdb);
                     }
-                    db.SaveChanges();
+                    //db.SaveChanges();
                     
                 }
             }

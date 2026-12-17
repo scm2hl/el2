@@ -394,7 +394,7 @@ namespace ModulePlanning.Planning
                 foreach (var p in Processes.OrderBy(x => x.SortPos))
                 {
                     var dur = GetProcessDuration(p);
-                    var l = _shiftPlanService.GetEndDateTime(dur, start, false);
+                    var l = _shiftPlanService.GetEndDateTime(dur, start);
                     var diff = l.Subtract(start);
                     
                     if (diff.TotalMinutes == 0) p.Extends = "---";
