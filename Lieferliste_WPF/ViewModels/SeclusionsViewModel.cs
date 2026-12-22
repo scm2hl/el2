@@ -81,7 +81,8 @@ namespace Lieferliste_WPF.ViewModels
             if (obj is OrderRb o)
             {
                 using var db = _container.Resolve<DB_COS_LIEFERLISTE_SQLContext>();
-                o.Abgeschlossen = false;              
+                o.Abgeschlossen = false;
+                o.CompleteDate = null;
                 db.Update(o);
                 db.SaveChanges();
                 result.Remove(o);
