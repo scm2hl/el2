@@ -219,6 +219,7 @@ namespace ModulePlanning.ViewModels
                         if (Priv_processes?.Any(x => x.VorgangId == process.VorgangId) != true)
                         {
                             Priv_processes?.Add(process);
+                            _DbCtx.Attach(process);
                             _Logger.LogInformation("scope pool added {message}-{0}", process.Aid, process.Vnr);
                         }
                     }

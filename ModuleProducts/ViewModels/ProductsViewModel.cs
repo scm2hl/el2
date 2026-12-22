@@ -359,7 +359,7 @@ namespace ModuleProducts.ViewModels
                         bool matched = false;
                         foreach (var rule in Archivator.ArchiveRules)
                         {
-                            string? input = rule.MatchTarget.Equals(Archivator.ArchivatorTarget.TTNR) ? mat.TTNR : ord.OrderNr;
+                            string? input = rule.MatchTarget.Equals(Archivator.ArchivatorTarget.TTNR) ? doku[DocumentPart.TTNR] : doku[DocumentPart.Folder];
                             if (Regex.IsMatch(input, rule.RegexString))
                             {
                                 matched = true;
@@ -415,7 +415,7 @@ namespace ModuleProducts.ViewModels
                     }
                     catch (Exception ex)
                     {
-                        _Logger.LogInformation(ex.Message);
+                        _Logger.LogError(ex.Message);
                     }
                     finally
                     {

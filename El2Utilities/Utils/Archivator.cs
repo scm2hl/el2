@@ -79,7 +79,7 @@ namespace El2Core.Utils
                 try
                 {
                     var target = file.FullName.Replace(SourceLocation.Parent.FullName, Location);
-                    AdvanceFileOperations.MoveFileAsyncStream(file.FullName, Path.Combine(Location, target));
+                    await AdvanceFileOperations.MoveFileAsyncStream(file.FullName, Path.Combine(Location, target));
                     //movingtasks.Add(t);
 
                 }
