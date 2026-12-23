@@ -533,7 +533,8 @@ namespace ModulePlanning.Planning
                             if (!Processes?.Any(x => x.VorgangId == refreshedProcess.VorgangId) ?? true)
                             {
                                 Processes?.Add(refreshedProcess);
-                                
+                                if (_dbContext.ChangeTracker.Entries<Vorgang>().All(e => e.Entity.VorgangId != refreshedProcess.VorgangId))
+                                    _dbContext.Attach(refreshedProcess);
                             }
                         }
                     }
@@ -599,6 +600,8 @@ namespace ModulePlanning.Planning
                         {
                             
                             Processes?.Add(refreshed);
+                            if (_dbContext.ChangeTracker.Entries<Vorgang>().All(e => e.Entity.VorgangId != refreshed.VorgangId))
+                                _dbContext.Attach(refreshed);
                             _logger.LogInformation("PlanMachine - added {message} {1}-{2}", refreshed.VorgangId, refreshed.Aid, refreshed.Vnr);
                             
                         }
@@ -938,10 +941,9 @@ namespace ModulePlanning.Planning
 
         private void InsertItems(Vorgang Item, ListCollectionView Source, ListCollectionView Target, int Index, bool sorting)
         {
-
             try
             {
-                Item.Rid = _rId;
+
                 List<Vorgang> lst = [];
                 //Target.IsLiveSorting = false;
                 var p = Target.SourceCollection as Collection<Vorgang>;
@@ -949,7 +951,7 @@ namespace ModulePlanning.Planning
                 int oldIndex = Target.IndexOf(Item);
                 if (oldIndex == -1) // commes from outside
                 {
-                    _dbContext.Attach(Item);
+                    
                     if (Index >= Target.Count)
                     {
                         ((IList)Target.SourceCollection).Add(Item);
@@ -965,7 +967,7 @@ namespace ModulePlanning.Planning
 
                 if (oldIndex != -1) //sorting inside
                 {
-                    _dbContext.Attach(Item);
+                    
                     lst.RemoveAt(oldIndex);
 
                     if (Index > oldIndex) Index--;
@@ -977,14 +979,15 @@ namespace ModulePlanning.Planning
                 var larr = lst.ToArray();
                 using (_lock.EnterScope())
                 {
+                    Item.Rid = _rId;
                     for (int i = 0; i < larr.Length; i++)
-                    {
-                        var vrg = p.First(x => x.Equals(larr[i]));
-                        var oldSort = vrg.SortPos;
+                        {
+                            var vrg = p.First(x => x.Equals(larr[i]));
+                            var oldSort = vrg.SortPos;
 
-                        vrg.SortPos = string.Format("{0,4:0}_{1,3:0}", Rid.ToString("D3"), i.ToString("D3"));
-                        _logger.LogInformation("new sort {message} {0} ==> {1}", vrg.VorgangId, oldSort, vrg.SortPos);
-                    }
+                            vrg.SortPos = string.Format("{0,4:0}_{1,3:0}", Rid.ToString("D3"), i.ToString("D3"));
+                            _logger.LogInformation("new sort {message} {0} ==> {1}", vrg.VorgangId, oldSort, vrg.SortPos);
+                        }
                 }
                 Target.MoveCurrentTo(Item);
                 
@@ -1038,7 +1041,6 @@ namespace ModulePlanning.Planning
                         foreach (var vrg in vrgList)
                         {
                             InsertItems(vrg, s, t, v, false);
-
                         }
                         SelectedProcessItem = vrgList.FirstOrDefault();
                         _logger.LogInformation("{message} {id}", "Drops", vrgList.ToString());
@@ -1048,7 +1050,6 @@ namespace ModulePlanning.Planning
                         InsertItems(vrg, s, t, v, dropInfo.IsSameDragDropContextAsSource);
                         _logger.LogInformation("{message} {id} {sort}", "Drops", vrg.VorgangId, vrg.SortPos);
                         SelectedProcessItem = vrg;
-
                     }
                      
                     ProcessesCV.Refresh();
@@ -1077,7 +1078,8 @@ namespace ModulePlanning.Planning
                         entry.OriginalValues.SetValues(databaseValues);
                     }
                     else { _logger.LogError("databaseValues == null Planmachine Drop DbUpdateConcurrencyException"); }
-                    }
+                }
+                _logger.LogError("{message}", ex.ToString());
             }
             catch (ArgumentNullException e)
             {

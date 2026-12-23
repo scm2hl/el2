@@ -313,7 +313,6 @@ namespace ModulePlanning.ViewModels
         }
         private async Task<List<Vorgang>> GetVorgangsAsync(string? aid, IReadOnlyCollection<int>? resourceIds = null)
         {
-
             var query = _DbCtx.Vorgangs
                 .Include(x => x.AidNavigation)
                 .ThenInclude(x => x.OrderComponents)
@@ -342,8 +341,10 @@ namespace ModulePlanning.ViewModels
                     (y.Rid.HasValue && resourceIds.Contains(y.Rid.Value)) ||
                     (y.ArbPlSapNavigation!.RessourceId.HasValue && resourceIds.Contains(y.ArbPlSapNavigation.RessourceId.Value)));
             }
-
-            return await query.AsSplitQuery().ToListAsync();
+            if (aid != null)
+                return await query.AsNoTracking().AsSplitQuery().ToListAsync();
+            else
+                return await query.AsSplitQuery().ToListAsync();
 
         }
 
